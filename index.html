@@ -1,0 +1,1559 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Cyber Snakes & Ladders</title>
+  <style>
+    :root{
+      --bgA:#dbf7ff; --bgB:#efe7ff; --bgC:#dcffe9;
+      --ink:#101828; --muted:#475467; --card:#ffffff;
+      --blue:#2563eb; --navy:#111827; --green:#16a34a; --red:#e11d48;
+      --amber:#f59e0b; --purple:#7c3aed; --shadow: 0 18px 50px rgba(15, 23, 42, .14);
+      --radius: 24px;
+    }
+    *{box-sizing:border-box}
+    html,body{min-height:100%; margin:0}
+    body{
+      font-family: ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255,255,255,.75) 0 14%, transparent 14.5%),
+        linear-gradient(135deg,var(--bgA),var(--bgB),var(--bgC));
+      padding:16px;
+      overscroll-behavior:none;
+    }
+    button{font:inherit; cursor:pointer}
+    .app{max-width:1220px; margin:0 auto}
+    .top{
+      display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px;
+    }
+    .title h1{font-size:clamp(2rem,4.5vw,4rem); line-height:.95; margin:0; font-weight:1000; letter-spacing:-.04em}
+    .title p{margin:.45rem 0 0; color:var(--muted); font-weight:650; font-size:clamp(.95rem,2vw,1.1rem)}
+    .stats{display:grid; grid-template-columns:repeat(3,minmax(80px,1fr)); gap:8px; min-width:300px}
+    .stat{background:rgba(255,255,255,.9); border:1px solid rgba(255,255,255,.9); border-radius:20px; padding:12px; box-shadow:0 8px 20px rgba(15,23,42,.08); text-align:center}
+    .stat .k{font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; font-weight:900; color:#64748b}
+    .stat .v{font-size:1.5rem; font-weight:1000; margin-top:2px}
+    .layout{display:grid; grid-template-columns:minmax(560px, 1.25fr) minmax(330px, .75fr); gap:14px}
+    .card{background:rgba(255,255,255,.94); border:1px solid rgba(255,255,255,.92); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+    .boardWrap{padding:14px}
+    .boardHeader{
+      display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; color:#334155; font-weight:850; font-size:.95rem
+    }
+    .legend{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+    .pill{display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border-radius:999px; background:#f8fafc; border:1px solid #e2e8f0; font-size:.82rem; font-weight:850}
+    .board{
+      display:grid;
+      grid-template-columns:repeat(6,1fr);
+      gap:6px;
+      position:relative;
+    }
+    .tile{
+      aspect-ratio:1/1;
+      position:relative;
+      border-radius:16px;
+      border:2px solid rgba(15,23,42,.08);
+      padding:5px;
+      overflow:hidden;
+      display:flex; flex-direction:column; justify-content:space-between;
+      min-height:58px;
+      background:linear-gradient(135deg,#eff6ff,#dbeafe);
+      transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .tile:nth-child(4n){background:linear-gradient(135deg,#ecfdf5,#bbf7d0)}
+    .tile:nth-child(4n+1){background:linear-gradient(135deg,#fef9c3,#fde68a)}
+    .tile:nth-child(4n+2){background:linear-gradient(135deg,#fce7f3,#fbcfe8)}
+    .tile:nth-child(4n+3){background:linear-gradient(135deg,#ede9fe,#ddd6fe)}
+    .tile.active{border-color:#111827; box-shadow:0 0 0 4px rgba(17,24,39,.12), 0 10px 18px rgba(15,23,42,.18); transform:scale(1.02)}
+    .tile.win{background:linear-gradient(135deg,#fef08a,#fb923c)}
+    .tile .num{font-weight:1000; font-size:.9rem; color:#0f172a}
+    .tile .emoji{font-size:1.25rem; opacity:.78; align-self:flex-end}
+    .tile .arrowHint{position:absolute; bottom:4px; left:5px; font-size:.72rem; font-weight:1000; color:#334155; background:rgba(255,255,255,.68); padding:2px 5px; border-radius:999px}
+    .token{
+      position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; z-index:4;
+    }
+    .token span{
+      width:min(48px,64%); height:min(48px,64%);
+      border-radius:999px; display:grid; place-items:center;
+      color:white; font-size:1.25rem; font-weight:1000; border:4px solid white;
+      box-shadow:0 12px 24px rgba(15,23,42,.25);
+      animation:bob 1.3s ease-in-out infinite;
+    }
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+    .token.p0 span{background:#111827}
+    .token.p1 span{background:#2563eb}
+    .token.p2 span{background:#16a34a}
+    .token.p3 span{background:#e11d48}
+    .side{display:flex; flex-direction:column; gap:14px}
+    .control{padding:16px}
+    .players{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:14px}
+    .player{
+      border:2px solid #e2e8f0; border-radius:18px; padding:10px; background:#f8fafc;
+      display:flex; align-items:center; gap:10px; font-weight:900;
+    }
+    .player.current{border-color:#111827; background:#fff7ed; box-shadow:0 6px 14px rgba(15,23,42,.1)}
+    .player .dot{width:30px; height:30px; border-radius:999px; color:white; display:grid; place-items:center; border:3px solid white; box-shadow:0 4px 9px rgba(0,0,0,.14)}
+    .player .meta{font-size:.82rem; color:#64748b; font-weight:800}
+    .diceLine{display:flex; align-items:center; gap:14px; margin-bottom:14px}
+    .dice{
+      width:86px; height:86px; border-radius:24px; border:4px solid #111827; background:white;
+      display:grid; place-items:center; font-size:2.8rem; box-shadow:0 12px 24px rgba(15,23,42,.18);
+      user-select:none;
+    }
+    .dice.rolling{animation:shake .55s ease-in-out infinite}
+    @keyframes shake{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(10deg) scale(1.04)}50%{transform:rotate(-12deg) scale(.98)}75%{transform:rotate(8deg) scale(1.03)}}
+    .message{flex:1; font-weight:850; color:#334155; line-height:1.3}
+    .bigBtn{
+      width:100%; border:0; background:#111827; color:white; border-radius:20px; padding:17px 18px;
+      font-weight:1000; font-size:1.05rem; box-shadow:0 10px 22px rgba(15,23,42,.22);
+    }
+    .bigBtn:disabled{opacity:.45; cursor:not-allowed}
+    .rowBtns{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}
+    .secondary{
+      border:1px solid #cbd5e1; background:white; color:#111827; border-radius:18px; padding:13px 12px; font-weight:950;
+    }
+    .challenge{
+      padding:16px;
+      background:#111827;
+      color:white;
+    }
+    .challenge.hidden{display:none}
+    .challengeTop{display:flex; align-items:center; gap:12px; margin-bottom:10px}
+    .challengeIcon{width:54px; height:54px; border-radius:18px; background:rgba(255,255,255,.1); display:grid; place-items:center; font-size:1.7rem}
+    .tiny{font-size:.7rem; text-transform:uppercase; letter-spacing:.09em; color:#cbd5e1; font-weight:1000}
+    .challenge h2{margin:0; font-size:1.35rem}
+    .prompt{font-size:1.05rem; line-height:1.45; color:#f8fafc; margin:12px 0}
+    .options{display:flex; flex-direction:column; gap:9px}
+    .option{
+      text-align:left; border:2px solid white; background:white; color:#111827; border-radius:18px; padding:13px 13px; font-weight:900; line-height:1.25;
+      transition:transform .12s ease, background .12s ease, border-color .12s ease;
+    }
+    .option:hover{background:#fef08a}
+    .option.good{background:#dcfce7; border-color:#22c55e}
+    .option.bad{background:#ffe4e6; border-color:#fb7185}
+    .option.dim{opacity:.6}
+    .option .label{
+      display:inline-grid; place-items:center; width:28px; height:28px; border-radius:999px; background:#111827; color:white; margin-right:8px; font-size:.9rem;
+    }
+    .feedback{display:none; margin-top:12px; padding:12px; border-radius:16px; background:rgba(255,255,255,.1); color:#f8fafc; font-weight:800; line-height:1.35}
+    .feedback.show{display:block}
+    .resultPop{
+      display:none; padding:16px; background:#f8fafc; border-top:1px solid #e2e8f0;
+    }
+    .resultPop.show{display:block}
+    .resultPop h3{margin:0 0 6px; font-size:1.2rem}
+    .up{color:#15803d}.down{color:#be123c}
+    .badges{padding:16px}
+    .badgeList{display:flex; flex-wrap:wrap; gap:8px; min-height:42px}
+    .badge{display:inline-flex; align-items:center; gap:7px; padding:9px 11px; border-radius:999px; background:white; border:1px solid #e2e8f0; font-size:.84rem; font-weight:900; box-shadow:0 5px 12px rgba(15,23,42,.07)}
+    .notes{margin-top:12px; background:#f8fafc; border:1px solid #e2e8f0; color:#475467; border-radius:18px; padding:12px; font-size:.9rem; font-weight:700; line-height:1.35}
+    .modal{
+      display:none; position:fixed; inset:0; z-index:20; background:rgba(15,23,42,.55); padding:18px; place-items:center;
+    }
+    .modal.show{display:grid}
+    .modalCard{max-width:720px; width:100%; background:white; border-radius:28px; padding:24px; box-shadow:0 30px 80px rgba(0,0,0,.28); text-align:center}
+    .modalCard h2{font-size:2.2rem; margin:.2rem 0 .5rem}
+    .modalCard p{font-weight:750; color:#475467; line-height:1.45}
+    .setup{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:14px}
+    .setup button{border:1px solid #cbd5e1; background:white; border-radius:16px; padding:12px 14px; font-weight:1000}
+    .setup button.selected{background:#111827; color:white; border-color:#111827}
+    .confetti{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:30}
+    .confetti span{position:absolute; top:-20px; font-size:24px; animation:fall 1.9s linear forwards}
+    @keyframes fall{to{transform:translateY(calc(100vh + 40px)) rotate(720deg); opacity:.6}}
+    @media(max-width:930px){
+      body{padding:10px}
+      .top{flex-direction:column; align-items:stretch}
+      .stats{min-width:0}
+      .layout{grid-template-columns:1fr}
+      .board{gap:5px}
+      .tile{border-radius:12px; min-height:48px}
+      .tile .num{font-size:.78rem}
+      .tile .emoji{font-size:1rem}
+    }
+    @media(max-width:520px){
+      .players{grid-template-columns:1fr}
+      .dice{width:76px;height:76px}
+      .stats{grid-template-columns:repeat(3,1fr)}
+      .stat{padding:9px}
+      .stat .v{font-size:1.25rem}
+      .boardWrap{padding:10px}
+      .boardHeader{display:block}
+      .legend{margin-top:8px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="title">
+        <h1>Cyber Snakes & Ladders</h1>
+        <p>Roll the in-game dice. Harder cyber questions. Safe answers climb; risky answers slide.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Turn</div><div class="v" id="turnStat">1</div></div>
+        <div class="stat"><div class="k">Leader</div><div class="v" id="leaderStat">P1</div></div>
+        <div class="stat"><div class="k">Mode</div><div class="v" id="modeStat">2P</div></div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="card boardWrap">
+        <div class="boardHeader">
+          <div>Finish at tile 30. First player to reach the Cyber Castle wins.</div>
+          <div class="legend">
+            <span class="pill">🪜 Correct = climb</span>
+            <span class="pill">🐍 Risky = slide</span>
+            <span class="pill">🎲 In-game dice</span>
+          </div>
+        </div>
+        <div id="board" class="board" aria-label="Cyber Snakes and Ladders board"></div>
+      </section>
+
+      <aside class="side">
+        <section class="card control">
+          <div id="players" class="players"></div>
+          <div class="diceLine">
+            <div id="dice" class="dice" aria-label="dice">🎲</div>
+            <div id="message" class="message">Choose players, then roll. Land on a cyber challenge and answer safely.</div>
+          </div>
+          <button id="rollBtn" class="bigBtn">🎲 Roll dice</button>
+          <div class="rowBtns">
+            <button id="restartBtn" class="secondary">Restart</button>
+            <button id="howBtn" class="secondary">How to play</button>
+          </div>
+        </section>
+
+        <section id="challengeCard" class="card challenge hidden">
+          <div class="challengeTop">
+            <div id="challengeIcon" class="challengeIcon">🛡️</div>
+            <div>
+              <div class="tiny" id="difficultyLabel">Cyber challenge</div>
+              <h2 id="challengeTitle">Challenge</h2>
+            </div>
+          </div>
+          <p id="prompt" class="prompt"></p>
+          <div id="options" class="options"></div>
+          <div id="feedback" class="feedback"></div>
+        </section>
+
+        <section id="resultPop" class="card resultPop"></section>
+
+        <section class="card badges">
+          <h3 style="margin:0 0 10px;font-size:1.1rem;">Badges earned</h3>
+          <div id="badgeList" class="badgeList"><span style="color:#64748b;font-weight:750;">No badges yet.</span></div>
+          <div class="notes">
+            Teaching variant: after each safe answer, ask the child to explain <strong>why</strong> it was safe before the next roll.
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="modal" class="modal show">
+    <div class="modalCard">
+      <div style="font-size:3rem;">🛡️🐍🪜</div>
+      <h2>Cyber Snakes & Ladders</h2>
+      <p>
+        This version fixes the game logic: after you roll and answer a challenge, a <strong>safe answer climbs up</strong>;
+        a <strong>risky answer slides back</strong>. The safe answer position is shuffled every question, so it is not always B. This version has 36 questions, with harder scenarios as players move up the board.
+      </p>
+      <p>Choose how many players or teams are playing.</p>
+      <div class="setup" id="setupBtns"></div>
+      <button id="startBtn" class="bigBtn" style="margin-top:16px;max-width:340px;">Start game</button>
+    </div>
+  </div>
+  <div id="confetti" class="confetti"></div>
+
+  <script>
+    const WIN_TILE = 30;
+    const BOARD_SIZE = 30;
+    const CLIMB_MIN = 2;
+    const CLIMB_MAX = 5;
+    const SLIDE_MIN = 2;
+    const SLIDE_MAX = 5;
+    const COLORS = ["#111827", "#2563eb", "#16a34a", "#e11d48"];
+    const ICONS = ["🛡️","🚀","🦊","🐨"];
+
+    const QUESTIONS = [
+      {
+            "type": "privacy",
+            "difficulty": "Medium",
+            "icon": "🕵️",
+            "title": "Name-Nabber Chat",
+            "badge": "Privacy Protector",
+            "prompt": "An online player says: “Tell me your real name and street address so I can send you a prize.” What is safest?",
+            "answers": [
+                  {
+                        "text": "Tell them, because prizes are exciting.",
+                        "safe": false,
+                        "feedback": "That reveals private information. Prizes from strangers are a common trick."
+                  },
+                  {
+                        "text": "Say: “I don’t share private info. Let’s just play.”",
+                        "safe": true,
+                        "feedback": "Correct. Keep full name, address, school, phone number, and live location private."
+                  },
+                  {
+                        "text": "Give only your school name.",
+                        "safe": false,
+                        "feedback": "School names can still help someone find or identify you."
+                  }
+            ]
+      },
+      {
+            "type": "privacy",
+            "difficulty": "Hard",
+            "icon": "🧩",
+            "title": "Username Clue Puzzle",
+            "badge": "Privacy Protector",
+            "prompt": "You need a new username. Which one gives away the least private information?",
+            "answers": [
+                  {
+                        "text": "LilySpringfield2017",
+                        "safe": false,
+                        "feedback": "That may reveal a name, suburb, and birth year."
+                  },
+                  {
+                        "text": "SoccerSharkBlueMoon",
+                        "safe": true,
+                        "feedback": "Good. It is fun but does not reveal your real name, age, school, or location."
+                  },
+                  {
+                        "text": "StPetersYear3Kid",
+                        "safe": false,
+                        "feedback": "That can reveal school and year level."
+                  }
+            ]
+      },
+      {
+            "type": "privacy",
+            "difficulty": "Hard",
+            "icon": "🧠",
+            "title": "Tiny Clues Add Up",
+            "badge": "Privacy Protector",
+            "prompt": "Someone already knows your first name. They ask for your suburb, school mascot, and sports team. What is safest?",
+            "answers": [
+                  {
+                        "text": "Answer because none of those are your full address.",
+                        "safe": false,
+                        "feedback": "Small clues can be combined to identify you."
+                  },
+                  {
+                        "text": "Share only the sports team.",
+                        "safe": false,
+                        "feedback": "Even one more clue can help a stranger narrow down who you are."
+                  },
+                  {
+                        "text": "Do not share extra clues and tell a trusted adult if they keep asking.",
+                        "safe": true,
+                        "feedback": "Correct. Privacy is about combinations of clues, not only one secret."
+                  }
+            ]
+      },
+      {
+            "type": "privacy",
+            "difficulty": "Hard",
+            "icon": "🎮",
+            "title": "Clan Application",
+            "badge": "Privacy Protector",
+            "prompt": "A game clan form asks for your age, school, Discord name, and city before you can join. What is safest?",
+            "answers": [
+                  {
+                        "text": "Fill it out because clans need to know who joins.",
+                        "safe": false,
+                        "feedback": "A game clan does not need your school or city."
+                  },
+                  {
+                        "text": "Ask a trusted adult before joining and avoid forms asking for private details.",
+                        "safe": true,
+                        "feedback": "Correct. Extra sign-up questions can be data harvesting."
+                  },
+                  {
+                        "text": "Use fake details but still join secretly.",
+                        "safe": false,
+                        "feedback": "The safer move is to pause and ask an adult before joining unknown groups."
+                  }
+            ]
+      },
+      {
+            "type": "password",
+            "difficulty": "Medium",
+            "icon": "🔐",
+            "title": "Password Castle",
+            "badge": "Password Guardian",
+            "prompt": "A friend asks for your game password so they can level up your character. What is safest?",
+            "answers": [
+                  {
+                        "text": "Share it because they are your friend.",
+                        "safe": false,
+                        "feedback": "Passwords stay private, even with friends."
+                  },
+                  {
+                        "text": "Say no: passwords are private.",
+                        "safe": true,
+                        "feedback": "Correct. A password is like a toothbrush: never shared."
+                  },
+                  {
+                        "text": "Change it to your pet’s name first.",
+                        "safe": false,
+                        "feedback": "Pet names are easy to guess and still should not be shared."
+                  }
+            ]
+      },
+      {
+            "type": "password",
+            "difficulty": "Hard",
+            "icon": "🗝️",
+            "title": "Passphrase Builder",
+            "badge": "Password Guardian",
+            "prompt": "Which password is strongest for a kid’s game account?",
+            "answers": [
+                  {
+                        "text": "Fluffy",
+                        "safe": false,
+                        "feedback": "Pet names and short words are easy to guess."
+                  },
+                  {
+                        "text": "Martin2017!",
+                        "safe": false,
+                        "feedback": "Names and years can be guessed from clues."
+                  },
+                  {
+                        "text": "PurpleMoonTacoRiver42!",
+                        "safe": true,
+                        "feedback": "Correct. A long, weird passphrase is much harder to guess."
+                  }
+            ]
+      },
+      {
+            "type": "password",
+            "difficulty": "Hard",
+            "icon": "🔁",
+            "title": "Same Password Trap",
+            "badge": "Password Guardian",
+            "prompt": "You use the same password for a game, school app, and email. One game gets hacked. What should you do?",
+            "answers": [
+                  {
+                        "text": "Change only the game password.",
+                        "safe": false,
+                        "feedback": "If the same password was reused, other accounts may be at risk too."
+                  },
+                  {
+                        "text": "Ask a trusted adult to help change reused passwords and use different ones.",
+                        "safe": true,
+                        "feedback": "Correct. Password reuse spreads one breach across many accounts."
+                  },
+                  {
+                        "text": "Ignore it because school apps are separate.",
+                        "safe": false,
+                        "feedback": "Attackers try the same password on other services."
+                  }
+            ]
+      },
+      {
+            "type": "password",
+            "difficulty": "Hard",
+            "icon": "📨",
+            "title": "Login Code Request",
+            "badge": "Password Guardian",
+            "prompt": "A friend says: “I’m locked out. Send me the 6-digit code that just appeared on your screen.” What is safest?",
+            "answers": [
+                  {
+                        "text": "Send the code because it is not a password.",
+                        "safe": false,
+                        "feedback": "Login codes are like temporary passwords."
+                  },
+                  {
+                        "text": "Do not share the code and tell a trusted adult.",
+                        "safe": true,
+                        "feedback": "Correct. Never share one-time codes or recovery codes."
+                  },
+                  {
+                        "text": "Ask them to promise not to use your account.",
+                        "safe": false,
+                        "feedback": "Promises do not make sharing login codes safe."
+                  }
+            ]
+      },
+      {
+            "type": "phish",
+            "difficulty": "Medium",
+            "icon": "🎣",
+            "title": "Free Prize Trap",
+            "badge": "Phish Finder",
+            "prompt": "A pop-up says: “FREE GAME COINS! Click now before time runs out!” What should you do?",
+            "answers": [
+                  {
+                        "text": "Click quickly before the timer ends.",
+                        "safe": false,
+                        "feedback": "Urgency and free prizes are scam red flags."
+                  },
+                  {
+                        "text": "Close it and ask a trusted adult.",
+                        "safe": true,
+                        "feedback": "Excellent. Pause before clicking unknown links or downloads."
+                  },
+                  {
+                        "text": "Enter a parent’s email only.",
+                        "safe": false,
+                        "feedback": "Other people’s information is private too."
+                  }
+            ]
+      },
+      {
+            "type": "phish",
+            "difficulty": "Hard",
+            "icon": "🔗",
+            "title": "Look-Alike Link",
+            "badge": "Phish Finder",
+            "prompt": "A message says your account will close unless you log in at “robIox-prize-login.com” where the word uses a capital I instead of an l. What is safest?",
+            "answers": [
+                  {
+                        "text": "Click it because it looks almost right.",
+                        "safe": false,
+                        "feedback": "Look-alike links are a phishing trick."
+                  },
+                  {
+                        "text": "Do not click. Open the real app/site yourself or ask an adult.",
+                        "safe": true,
+                        "feedback": "Correct. Do not trust links in urgent messages."
+                  },
+                  {
+                        "text": "Click but do not type your password.",
+                        "safe": false,
+                        "feedback": "Even clicking can lead to tracking, fake pages, or downloads."
+                  }
+            ]
+      },
+      {
+            "type": "phish",
+            "difficulty": "Hard",
+            "icon": "📱",
+            "title": "QR Code Quest",
+            "badge": "Phish Finder",
+            "prompt": "At the playground, a sticker says: “Scan this QR code for free skins.” What is safest?",
+            "answers": [
+                  {
+                        "text": "Scan it because QR codes are harmless.",
+                        "safe": false,
+                        "feedback": "QR codes can open unsafe links."
+                  },
+                  {
+                        "text": "Ask a trusted adult before scanning unknown QR codes.",
+                        "safe": true,
+                        "feedback": "Correct. Treat unknown QR codes like unknown links."
+                  },
+                  {
+                        "text": "Scan it on a parent’s phone instead.",
+                        "safe": false,
+                        "feedback": "That could put the parent’s device or information at risk."
+                  }
+            ]
+      },
+      {
+            "type": "phish",
+            "difficulty": "Hard",
+            "icon": "🧾",
+            "title": "Fake Support Agent",
+            "badge": "Phish Finder",
+            "prompt": "Someone named “GameSupport_Official” messages you first and asks for your password to fix your account. What is safest?",
+            "answers": [
+                  {
+                        "text": "Give the password because support staff need it.",
+                        "safe": false,
+                        "feedback": "Real support should never ask for your password."
+                  },
+                  {
+                        "text": "Do not share it; use the official help page with a trusted adult.",
+                        "safe": true,
+                        "feedback": "Correct. Go through official channels, not random messages."
+                  },
+                  {
+                        "text": "Ask them to prove they are official by sending a logo.",
+                        "safe": false,
+                        "feedback": "Logos and usernames can be copied."
+                  }
+            ]
+      },
+      {
+            "type": "phish",
+            "difficulty": "Hard",
+            "icon": "⏰",
+            "title": "Urgent School Email",
+            "badge": "Phish Finder",
+            "prompt": "An email says: “Your school account will be deleted tonight. Click here and enter your password.” What is safest?",
+            "answers": [
+                  {
+                        "text": "Click immediately because it sounds serious.",
+                        "safe": false,
+                        "feedback": "Urgent threats are a common phishing tactic."
+                  },
+                  {
+                        "text": "Ask a trusted adult or teacher to check through official school channels.",
+                        "safe": true,
+                        "feedback": "Correct. Verify urgent account messages another way."
+                  },
+                  {
+                        "text": "Reply asking if it is real.",
+                        "safe": false,
+                        "feedback": "Replying to a scammer can confirm your account is active."
+                  }
+            ]
+      },
+      {
+            "type": "photo",
+            "difficulty": "Medium",
+            "icon": "📸",
+            "title": "Photo Clue Detective",
+            "badge": "Photo Detective",
+            "prompt": "A selfie shows your school logo, house number, and car number plate in the background. What is safest?",
+            "answers": [
+                  {
+                        "text": "Post it because the photo is mainly your face.",
+                        "safe": false,
+                        "feedback": "The background can reveal where you live or go to school."
+                  },
+                  {
+                        "text": "Retake it with a plain background and ask before posting.",
+                        "safe": true,
+                        "feedback": "Great detective work. Remove location clues before sharing."
+                  },
+                  {
+                        "text": "Cover only your face.",
+                        "safe": false,
+                        "feedback": "The school logo and house number are still visible."
+                  }
+            ]
+      },
+      {
+            "type": "photo",
+            "difficulty": "Hard",
+            "icon": "🖼️",
+            "title": "Screenshot Secrets",
+            "badge": "Photo Detective",
+            "prompt": "You want to send a screenshot of your high score. The top corner shows your real name and email. What is safest?",
+            "answers": [
+                  {
+                        "text": "Crop or blur private details before sharing, then ask if unsure.",
+                        "safe": true,
+                        "feedback": "Correct. Screenshots can leak private information."
+                  },
+                  {
+                        "text": "Send it because it is only a game score.",
+                        "safe": false,
+                        "feedback": "The screenshot still reveals private details."
+                  },
+                  {
+                        "text": "Cover the score but leave your email visible.",
+                        "safe": false,
+                        "feedback": "Email addresses are private information too."
+                  }
+            ]
+      },
+      {
+            "type": "photo",
+            "difficulty": "Hard",
+            "icon": "🧢",
+            "title": "Uniform Clues",
+            "badge": "Photo Detective",
+            "prompt": "A video shows your face, school uniform, and the bus stop you use every morning. What is safest?",
+            "answers": [
+                  {
+                        "text": "Post it because lots of kids wear uniforms.",
+                        "safe": false,
+                        "feedback": "Uniforms plus routine locations can identify you."
+                  },
+                  {
+                        "text": "Do not post it publicly; ask a trusted adult and remove identifying clues.",
+                        "safe": true,
+                        "feedback": "Correct. Repeated routines and uniforms are location clues."
+                  },
+                  {
+                        "text": "Post it only for online friends.",
+                        "safe": false,
+                        "feedback": "Online friends may not be people you truly know."
+                  }
+            ]
+      },
+      {
+            "type": "photo",
+            "difficulty": "Hard",
+            "icon": "🤖",
+            "title": "AI Voice Trick",
+            "badge": "Deepfake Detective",
+            "prompt": "You receive a voice message that sounds like your cousin asking for your parent’s phone number urgently. What is safest?",
+            "answers": [
+                  {
+                        "text": "Send the number because the voice sounds familiar.",
+                        "safe": false,
+                        "feedback": "Voices can be copied or faked."
+                  },
+                  {
+                        "text": "Check with a trusted adult using a known contact method.",
+                        "safe": true,
+                        "feedback": "Correct. Verify surprising requests through another channel."
+                  },
+                  {
+                        "text": "Ask the voice message to say your secret nickname.",
+                        "safe": false,
+                        "feedback": "Do not continue with a suspicious unknown message."
+                  }
+            ]
+      },
+      {
+            "type": "location",
+            "difficulty": "Medium",
+            "icon": "📍",
+            "title": "Location Leak",
+            "badge": "Location Locker",
+            "prompt": "A game asks to share your live location with everyone. What is safest?",
+            "answers": [
+                  {
+                        "text": "Turn it on forever.",
+                        "safe": false,
+                        "feedback": "Live location is private and can be risky."
+                  },
+                  {
+                        "text": "Ask a trusted adult before changing location settings.",
+                        "safe": true,
+                        "feedback": "Correct. Location settings need adult help."
+                  },
+                  {
+                        "text": "Share it only with online friends.",
+                        "safe": false,
+                        "feedback": "Online friends may not be who they say they are."
+                  }
+            ]
+      },
+      {
+            "type": "location",
+            "difficulty": "Hard",
+            "icon": "🗺️",
+            "title": "Holiday Photo Timing",
+            "badge": "Location Locker",
+            "prompt": "Your family is away on holiday. You want to post: “Our house is empty for a week!” What is safest?",
+            "answers": [
+                  {
+                        "text": "Post it because holidays are fun to share.",
+                        "safe": false,
+                        "feedback": "This announces that your home may be empty."
+                  },
+                  {
+                        "text": "Wait until after the trip and ask a trusted adult before posting.",
+                        "safe": true,
+                        "feedback": "Correct. Timing can reveal where you are and where you are not."
+                  },
+                  {
+                        "text": "Post it but do not mention the hotel.",
+                        "safe": false,
+                        "feedback": "It still reveals that your family is away."
+                  }
+            ]
+      },
+      {
+            "type": "location",
+            "difficulty": "Hard",
+            "icon": "⚙️",
+            "title": "App Permission Puzzle",
+            "badge": "Location Locker",
+            "prompt": "A drawing app asks for camera, microphone, contacts, and location. It only needs drawing tools. What is safest?",
+            "answers": [
+                  {
+                        "text": "Allow everything so the app works better.",
+                        "safe": false,
+                        "feedback": "Apps should only get permissions they really need."
+                  },
+                  {
+                        "text": "Ask a trusted adult and allow only necessary permissions.",
+                        "safe": true,
+                        "feedback": "Correct. Permissions control access to private information."
+                  },
+                  {
+                        "text": "Allow contacts but not location.",
+                        "safe": false,
+                        "feedback": "Contacts are private too."
+                  }
+            ]
+      },
+      {
+            "type": "location",
+            "difficulty": "Hard",
+            "icon": "📡",
+            "title": "Find My Friend Request",
+            "badge": "Location Locker",
+            "prompt": "A schoolmate asks you to share your live location “just for today” through a device tracking app. What is safest?",
+            "answers": [
+                  {
+                        "text": "Share it because they are from school.",
+                        "safe": false,
+                        "feedback": "Live location should not be shared casually."
+                  },
+                  {
+                        "text": "Say no and ask a trusted adult if you are unsure.",
+                        "safe": true,
+                        "feedback": "Correct. Real-life acquaintance does not automatically mean location access."
+                  },
+                  {
+                        "text": "Share it but turn it off tomorrow.",
+                        "safe": false,
+                        "feedback": "You may forget, and it is still unnecessary."
+                  }
+            ]
+      },
+      {
+            "type": "report",
+            "difficulty": "Medium",
+            "icon": "🚩",
+            "title": "Block, Report, Tell",
+            "badge": "Report Ranger",
+            "prompt": "Someone says: “Send me a photo or I’ll be mean to you.” What is safest?",
+            "answers": [
+                  {
+                        "text": "Send the photo so they stop.",
+                        "safe": false,
+                        "feedback": "Never send photos because of pressure or threats."
+                  },
+                  {
+                        "text": "Screenshot, block/report, and tell a trusted adult.",
+                        "safe": true,
+                        "feedback": "Perfect. Stop, screenshot, block/report, tell."
+                  },
+                  {
+                        "text": "Argue until they stop.",
+                        "safe": false,
+                        "feedback": "Arguing can make it worse. Use safety tools and get help."
+                  }
+            ]
+      },
+      {
+            "type": "kindness",
+            "difficulty": "Hard",
+            "icon": "💬",
+            "title": "Group Chat Pile-On",
+            "badge": "Kindness Keeper",
+            "prompt": "Friends in a group chat are sharing a private screenshot to embarrass someone. What is safest?",
+            "answers": [
+                  {
+                        "text": "Do not forward it; save evidence and tell a trusted adult.",
+                        "safe": true,
+                        "feedback": "Correct. Do not spread private or hurtful content."
+                  },
+                  {
+                        "text": "Forward it only to one best friend.",
+                        "safe": false,
+                        "feedback": "Forwarding continues the harm."
+                  },
+                  {
+                        "text": "Add laughing emojis so you are not left out.",
+                        "safe": false,
+                        "feedback": "Joining in makes the harm bigger."
+                  }
+            ]
+      },
+      {
+            "type": "report",
+            "difficulty": "Hard",
+            "icon": "🧯",
+            "title": "Do Not Delete Evidence",
+            "badge": "Report Ranger",
+            "prompt": "A scary message appears. You want it gone immediately. What is safest?",
+            "answers": [
+                  {
+                        "text": "Take a screenshot, block/report, and tell a trusted adult.",
+                        "safe": true,
+                        "feedback": "Correct. Keep evidence so an adult can help."
+                  },
+                  {
+                        "text": "Delete everything and tell no one.",
+                        "safe": false,
+                        "feedback": "Deleting evidence can make it harder to get help."
+                  },
+                  {
+                        "text": "Send back a scary message.",
+                        "safe": false,
+                        "feedback": "Threatening back can escalate the situation."
+                  }
+            ]
+      },
+      {
+            "type": "kindness",
+            "difficulty": "Hard",
+            "icon": "🧑‍🤝‍🧑",
+            "title": "Bystander Choice",
+            "badge": "Kindness Keeper",
+            "prompt": "You see a friend being pressured online to share a photo. What is the best helper move?",
+            "answers": [
+                  {
+                        "text": "Tell your friend privately to get a trusted adult and not send anything.",
+                        "safe": true,
+                        "feedback": "Correct. Help them pause and get support."
+                  },
+                  {
+                        "text": "Watch quietly because it is not your problem.",
+                        "safe": false,
+                        "feedback": "Being a helpful bystander can stop harm."
+                  },
+                  {
+                        "text": "Challenge the bully publicly with insults.",
+                        "safe": false,
+                        "feedback": "Insults can escalate. Support and report instead."
+                  }
+            ]
+      },
+      {
+            "type": "download",
+            "difficulty": "Medium",
+            "icon": "⬇️",
+            "title": "Mystery Download",
+            "badge": "Download Defender",
+            "prompt": "A website offers a free game mod, but it asks you to install an unknown file. What should you do?",
+            "answers": [
+                  {
+                        "text": "Install it to see what happens.",
+                        "safe": false,
+                        "feedback": "Unknown downloads can contain malware."
+                  },
+                  {
+                        "text": "Do not install it; ask a trusted adult first.",
+                        "safe": true,
+                        "feedback": "Correct. Unknown downloads need adult checking."
+                  },
+                  {
+                        "text": "Install it only if the logo looks cool.",
+                        "safe": false,
+                        "feedback": "A cool logo does not make a file safe."
+                  }
+            ]
+      },
+      {
+            "type": "download",
+            "difficulty": "Hard",
+            "icon": "🧪",
+            "title": "Beta Tester Invite",
+            "badge": "Download Defender",
+            "prompt": "A stranger invites you to test a secret new game and sends a file. They say: “Do not tell your parents.” What is safest?",
+            "answers": [
+                  {
+                        "text": "Download it because beta testing sounds special.",
+                        "safe": false,
+                        "feedback": "Secret files from strangers are dangerous."
+                  },
+                  {
+                        "text": "Do not download it and tell a trusted adult.",
+                        "safe": true,
+                        "feedback": "Correct. “Do not tell adults” is a major red flag."
+                  },
+                  {
+                        "text": "Download it on an old device.",
+                        "safe": false,
+                        "feedback": "It can still steal information or spread."
+                  }
+            ]
+      },
+      {
+            "type": "download",
+            "difficulty": "Hard",
+            "icon": "🔔",
+            "title": "Update or Fake?",
+            "badge": "Download Defender",
+            "prompt": "A pop-up outside the App Store says: “Your iPad is infected. Install Cleaner Pro now.” What is safest?",
+            "answers": [
+                  {
+                        "text": "Install the cleaner immediately.",
+                        "safe": false,
+                        "feedback": "Fake security warnings are common scams."
+                  },
+                  {
+                        "text": "Close it and ask a trusted adult to check settings or the official app store.",
+                        "safe": true,
+                        "feedback": "Correct. Use official update and app sources."
+                  },
+                  {
+                        "text": "Tap it but cancel if it asks for payment.",
+                        "safe": false,
+                        "feedback": "Do not interact with suspicious pop-ups."
+                  }
+            ]
+      },
+      {
+            "type": "stranger",
+            "difficulty": "Medium",
+            "icon": "🎭",
+            "title": "Fake Friend Request",
+            "badge": "Stranger Spotter",
+            "prompt": "Someone with a cartoon avatar says they are also 8 and asks to move to private chat. What is safest?",
+            "answers": [
+                  {
+                        "text": "Move to private chat because they sound nice.",
+                        "safe": false,
+                        "feedback": "People online may not be who they claim to be."
+                  },
+                  {
+                        "text": "Do not move to private chat; tell a trusted adult if it feels strange.",
+                        "safe": true,
+                        "feedback": "Correct. Keep conversations safe and supervised."
+                  },
+                  {
+                        "text": "Ask them for their address first.",
+                        "safe": false,
+                        "feedback": "Do not trade private information with strangers."
+                  }
+            ]
+      },
+      {
+            "type": "stranger",
+            "difficulty": "Hard",
+            "icon": "🕶️",
+            "title": "Friend-of-a-Friend",
+            "badge": "Stranger Spotter",
+            "prompt": "Someone says: “I’m your friend Sam’s cousin. Add me and send a selfie so I know it’s you.” What is safest?",
+            "answers": [
+                  {
+                        "text": "Send a selfie because they know Sam’s name.",
+                        "safe": false,
+                        "feedback": "Knowing a friend’s name does not prove identity."
+                  },
+                  {
+                        "text": "Check with Sam or a trusted adult another way before responding.",
+                        "safe": true,
+                        "feedback": "Correct. Verify identity through a known person or adult."
+                  },
+                  {
+                        "text": "Ask them to send a selfie first.",
+                        "safe": false,
+                        "feedback": "Photos can be fake or stolen."
+                  }
+            ]
+      },
+      {
+            "type": "stranger",
+            "difficulty": "Hard",
+            "icon": "🎁",
+            "title": "Gift Card Trade",
+            "badge": "Stranger Spotter",
+            "prompt": "An online player offers you rare items if you send a gift card code first. What is safest?",
+            "answers": [
+                  {
+                        "text": "Send the code because you will get rare items.",
+                        "safe": false,
+                        "feedback": "Gift card code trades are often scams."
+                  },
+                  {
+                        "text": "Do not trade codes with strangers and tell a trusted adult.",
+                        "safe": true,
+                        "feedback": "Correct. Gift card codes are money."
+                  },
+                  {
+                        "text": "Send half the code first.",
+                        "safe": false,
+                        "feedback": "Even part of a code can help scammers."
+                  }
+            ]
+      },
+      {
+            "type": "stranger",
+            "difficulty": "Hard",
+            "icon": "🏆",
+            "title": "Tournament Invite",
+            "badge": "Stranger Spotter",
+            "prompt": "A “tournament organizer” asks for your full name, parent phone, and home address to enter an online competition. What is safest?",
+            "answers": [
+                  {
+                        "text": "Enter because competitions need details.",
+                        "safe": false,
+                        "feedback": "Unknown organizers should not get private family details."
+                  },
+                  {
+                        "text": "Ask a trusted adult to verify the organizer before sharing anything.",
+                        "safe": true,
+                        "feedback": "Correct. Adults should check competitions and privacy rules."
+                  },
+                  {
+                        "text": "Give only your parent’s phone number.",
+                        "safe": false,
+                        "feedback": "A parent’s phone number is private too."
+                  }
+            ]
+      },
+      {
+            "type": "device",
+            "difficulty": "Medium",
+            "icon": "📱",
+            "title": "Shared iPad Safety",
+            "badge": "Device Guardian",
+            "prompt": "You borrow a sibling’s iPad and see they are still logged in. What is safest?",
+            "answers": [
+                  {
+                        "text": "Use their account just this once.",
+                        "safe": false,
+                        "feedback": "Using someone else’s account can cause trouble and breaks trust."
+                  },
+                  {
+                        "text": "Tell them and ask them to log out.",
+                        "safe": true,
+                        "feedback": "Correct. Respect other people’s accounts and privacy."
+                  },
+                  {
+                        "text": "Change their settings as a joke.",
+                        "safe": false,
+                        "feedback": "Changing someone’s account or device settings is not okay."
+                  }
+            ]
+      },
+      {
+            "type": "device",
+            "difficulty": "Hard",
+            "icon": "🔒",
+            "title": "Lock Screen Habit",
+            "badge": "Device Guardian",
+            "prompt": "You are using a family computer and need to leave the room for a snack. What is safest?",
+            "answers": [
+                  {
+                        "text": "Leave everything open because you will be quick.",
+                        "safe": false,
+                        "feedback": "Someone else could use or see your account."
+                  },
+                  {
+                        "text": "Lock the screen or log out first.",
+                        "safe": true,
+                        "feedback": "Correct. Locking protects your accounts and messages."
+                  },
+                  {
+                        "text": "Turn the monitor off only.",
+                        "safe": false,
+                        "feedback": "Turning off the screen does not lock the account."
+                  }
+            ]
+      },
+      {
+            "type": "device",
+            "difficulty": "Hard",
+            "icon": "🛜",
+            "title": "Public Wi-Fi Login",
+            "badge": "Device Guardian",
+            "prompt": "At a café, free Wi-Fi asks you to log in to your game account through a strange page. What is safest?",
+            "answers": [
+                  {
+                        "text": "Log in because café Wi-Fi is public.",
+                        "safe": false,
+                        "feedback": "Public Wi-Fi login pages can be unsafe or fake."
+                  },
+                  {
+                        "text": "Do not enter passwords; ask a trusted adult first.",
+                        "safe": true,
+                        "feedback": "Correct. Avoid entering passwords on suspicious public networks."
+                  },
+                  {
+                        "text": "Use your school password instead.",
+                        "safe": false,
+                        "feedback": "Never use unrelated passwords, and do not enter them on strange pages."
+                  }
+            ]
+      },
+      {
+            "type": "device",
+            "difficulty": "Hard",
+            "icon": "🧹",
+            "title": "Selling an Old Device",
+            "badge": "Device Guardian",
+            "prompt": "Your family is giving away an old tablet. What should happen first?",
+            "answers": [
+                  {
+                        "text": "Just delete the game apps.",
+                        "safe": false,
+                        "feedback": "Deleting apps may leave accounts and data behind."
+                  },
+                  {
+                        "text": "Ask a trusted adult to back up, sign out, and erase/reset it properly.",
+                        "safe": true,
+                        "feedback": "Correct. Old devices need proper account removal and reset."
+                  },
+                  {
+                        "text": "Give it away with your photos still on it.",
+                        "safe": false,
+                        "feedback": "Photos and accounts are private."
+                  }
+            ]
+      }
+];
+
+    const boardEl = document.getElementById("board");
+    const playersEl = document.getElementById("players");
+    const diceEl = document.getElementById("dice");
+    const messageEl = document.getElementById("message");
+    const rollBtn = document.getElementById("rollBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const howBtn = document.getElementById("howBtn");
+    const modal = document.getElementById("modal");
+    const setupBtns = document.getElementById("setupBtns");
+    const startBtn = document.getElementById("startBtn");
+    const challengeCard = document.getElementById("challengeCard");
+    const challengeIcon = document.getElementById("challengeIcon");
+    const challengeTitle = document.getElementById("challengeTitle");
+    const difficultyLabel = document.getElementById("difficultyLabel");
+    const promptEl = document.getElementById("prompt");
+    const optionsEl = document.getElementById("options");
+    const feedbackEl = document.getElementById("feedback");
+    const resultPop = document.getElementById("resultPop");
+    const badgeList = document.getElementById("badgeList");
+    const turnStat = document.getElementById("turnStat");
+    const leaderStat = document.getElementById("leaderStat");
+    const modeStat = document.getElementById("modeStat");
+    const confetti = document.getElementById("confetti");
+
+    let playerCount = 2;
+    let players = [];
+    let current = 0;
+    let turn = 1;
+    let rolling = false;
+    let awaitingAnswer = false;
+    let pending = null;
+    let lastQuestionIndex = -1;
+
+    const diceFaces = ["⚀","⚁","⚂","⚃","⚄","⚅"];
+
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function shuffle(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+      }
+      return a;
+    }
+
+    function buildBoardOrder(){
+      const rows = [];
+      let n = BOARD_SIZE;
+      for(let r=0;r<5;r++){
+        const row = [];
+        for(let c=0;c<6;c++) row.push(n--);
+        if(r % 2 === 1) row.reverse();
+        rows.push(row);
+      }
+      return rows.flat();
+    }
+
+    function questionForTile(tile){
+      // Difficulty ramps up as players move along the board.
+      // Early: mostly medium, middle: hard appears often, late: hard questions dominate.
+      let pool = QUESTIONS;
+      if(tile <= 8){
+        pool = QUESTIONS.filter(q => q.difficulty !== "Hard" || Math.random() < 0.35);
+      } else if(tile <= 18){
+        pool = QUESTIONS.filter(q => q.difficulty !== "Medium" || Math.random() < 0.55);
+      } else {
+        pool = QUESTIONS.filter(q => q.difficulty === "Hard");
+      }
+      if(!pool.length) pool = QUESTIONS;
+
+      let idx = (tile + turn + current * 3 + Math.floor(Math.random() * pool.length)) % pool.length;
+      let q = pool[idx];
+
+      // Avoid repeating the exact same question back-to-back.
+      if(QUESTIONS.indexOf(q) === lastQuestionIndex && pool.length > 1){
+        q = pool[(idx + 5) % pool.length];
+      }
+      lastQuestionIndex = QUESTIONS.indexOf(q);
+      return {...q, answers: shuffle(q.answers)};
+    }
+
+    function calcClimb(tile, diceValue){
+      const span = CLIMB_MIN + ((tile + diceValue + turn) % (CLIMB_MAX - CLIMB_MIN + 1));
+      return Math.min(WIN_TILE, tile + span);
+    }
+
+    function calcSlide(tile, diceValue){
+      const span = SLIDE_MIN + ((tile + diceValue + turn + 1) % (SLIDE_MAX - SLIDE_MIN + 1));
+      return Math.max(1, tile - span);
+    }
+
+    function initPlayers(n){
+      playerCount = n;
+      players = Array.from({length:n}, (_,i)=>({
+        name:`P${i+1}`,
+        tile:1,
+        badges:new Set(),
+        score:0,
+        icon:ICONS[i],
+        color:COLORS[i]
+      }));
+      current = 0;
+      turn = 1;
+      rolling = false;
+      awaitingAnswer = false;
+      pending = null;
+      lastQuestionIndex = -1;
+      diceEl.textContent = "🎲";
+      messageEl.textContent = "Roll the dice. Answer safely to climb; risky answers slide back.";
+      challengeCard.classList.add("hidden");
+      resultPop.classList.remove("show");
+      renderAll();
+    }
+
+    function renderBoard(){
+      const order = buildBoardOrder();
+      boardEl.innerHTML = order.map(n=>{
+        const win = n === WIN_TILE ? " win" : "";
+        const active = players.some(p=>p.tile===n) ? " active" : "";
+        const q = QUESTIONS[(n - 1) % QUESTIONS.length];
+        const hint = n === WIN_TILE ? "Castle" : n % 5 === 0 ? "Challenge" : "";
+        return `<div class="tile${win}${active}" data-tile="${n}">
+          <div class="num">${n}</div>
+          <div class="emoji">${n===WIN_TILE ? "🏰" : q.icon}</div>
+          ${hint ? `<div class="arrowHint">${hint}</div>` : ""}
+          ${players.map((p,i)=> p.tile===n ? `<div class="token p${i}" style="transform:translate(${offsetForToken(i, players.filter(x=>x.tile===n).findIndex(x=>x===p), players.filter(x=>x.tile===n).length)})"><span>${p.icon}</span></div>` : "").join("")}
+        </div>`;
+      }).join("");
+    }
+
+    function offsetForToken(i, index, count){
+      if(count <= 1) return "0,0";
+      const offsets = [["-16%","-16%"],["16%","-16%"],["-16%","16%"],["16%","16%"]];
+      const o = offsets[index % offsets.length];
+      return `${o[0]}, ${o[1]}`;
+    }
+
+    function renderPlayers(){
+      playersEl.innerHTML = players.map((p,i)=>`
+        <div class="player ${i===current ? "current" : ""}">
+          <span class="dot" style="background:${p.color}">${p.icon}</span>
+          <div>
+            <div>${p.name} ${i===current ? "— go!" : ""}</div>
+            <div class="meta">Tile ${p.tile} • ${p.score} pts</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderBadges(){
+      const all = [];
+      players.forEach(p => p.badges.forEach(b => all.push(`${p.name}: ${b}`)));
+      badgeList.innerHTML = all.length
+        ? all.map(b=>`<span class="badge">⭐ ${escapeHtml(b)}</span>`).join("")
+        : `<span style="color:#64748b;font-weight:750;">No badges yet.</span>`;
+    }
+
+    function renderStats(){
+      turnStat.textContent = turn;
+      modeStat.textContent = `${playerCount}P`;
+      const leader = players.slice().sort((a,b)=> b.tile - a.tile || b.score - a.score)[0];
+      leaderStat.textContent = leader ? leader.name : "P1";
+    }
+
+    function renderAll(){
+      renderBoard(); renderPlayers(); renderBadges(); renderStats();
+      rollBtn.disabled = rolling || awaitingAnswer;
+    }
+
+    function roll(){
+      if(rolling || awaitingAnswer) return;
+      resultPop.classList.remove("show");
+      rolling = true;
+      rollBtn.disabled = true;
+      diceEl.classList.add("rolling");
+      messageEl.textContent = `${players[current].name} is rolling...`;
+      let ticks = 0;
+      const rollTimer = setInterval(()=>{
+        diceEl.textContent = diceFaces[Math.floor(Math.random()*6)];
+        ticks++;
+        if(ticks > 7){
+          clearInterval(rollTimer);
+          const value = Math.floor(Math.random()*6)+1;
+          diceEl.textContent = diceFaces[value-1];
+          diceEl.classList.remove("rolling");
+          rolling = false;
+          moveAfterRoll(value);
+        }
+      }, 85);
+    }
+
+    function moveAfterRoll(value){
+      const p = players[current];
+      const start = p.tile;
+      const landed = Math.min(WIN_TILE, start + value);
+      p.tile = landed;
+      renderAll();
+
+      const q = questionForTile(landed);
+      pending = {
+        playerIndex: current,
+        start,
+        landed,
+        diceValue: value,
+        q,
+        correctTarget: calcClimb(landed, value),
+        wrongTarget: calcSlide(landed, value)
+      };
+      awaitingAnswer = true;
+      messageEl.textContent = `${p.name} rolled ${value} and landed on tile ${landed}. Answer to climb or slide.`;
+      showChallenge();
+      renderAll();
+    }
+
+    function showChallenge(){
+      const {q, correctTarget, wrongTarget, landed} = pending;
+      challengeCard.classList.remove("hidden");
+      challengeIcon.textContent = q.icon;
+      challengeTitle.textContent = q.title;
+      difficultyLabel.textContent = `${q.difficulty || "Cyber"} challenge`;
+      promptEl.textContent = q.prompt;
+      optionsEl.innerHTML = q.answers.map((a,i)=>`
+        <button class="option" data-index="${i}">
+          <span class="label">${String.fromCharCode(65+i)}</span>${escapeHtml(a.text)}
+        </button>
+      `).join("");
+      feedbackEl.className = "feedback";
+      feedbackEl.textContent = "";
+      const climb = correctTarget - landed;
+      const slide = landed - wrongTarget;
+      resultPop.className = "card resultPop show";
+      resultPop.innerHTML = `
+        <h3>Tile ${landed}: what is at stake?</h3>
+        <div style="font-weight:850;line-height:1.45;color:#475467">
+          Safe answer: <span class="up">climb ${climb} tile${climb===1?"":"s"} to ${correctTarget}</span>.<br>
+          Risky answer: <span class="down">slide ${slide} tile${slide===1?"":"s"} to ${wrongTarget}</span>.
+        </div>
+      `;
+      Array.from(optionsEl.querySelectorAll(".option")).forEach(btn=>{
+        btn.addEventListener("click",()=>answer(Number(btn.dataset.index)));
+      });
+    }
+
+    function answer(index){
+      if(!awaitingAnswer || !pending) return;
+      const q = pending.q;
+      const ans = q.answers[index];
+      const p = players[pending.playerIndex];
+
+      const optionBtns = Array.from(optionsEl.querySelectorAll(".option"));
+      optionBtns.forEach((btn,i)=>{
+        const safe = q.answers[i].safe;
+        btn.disabled = true;
+        if(safe) btn.classList.add("good");
+        else if(i===index) btn.classList.add("bad");
+        else btn.classList.add("dim");
+      });
+
+      feedbackEl.className = "feedback show";
+      feedbackEl.textContent = ans.feedback;
+
+      if(ans.safe){
+        p.tile = pending.correctTarget;
+        p.score += 100 + Math.max(0, pending.correctTarget - pending.landed) * 10;
+        p.badges.add(q.badge);
+        resultPop.className = "card resultPop show";
+        resultPop.innerHTML = `
+          <h3 class="up">🪜 Safe move — climb!</h3>
+          <div style="font-weight:850;line-height:1.45;color:#475467">
+            ${p.name} climbs from tile ${pending.landed} to <strong>${pending.correctTarget}</strong> and earns the <strong>${escapeHtml(q.badge)}</strong> badge.
+          </div>
+        `;
+        messageEl.textContent = `${p.name} answered safely and climbed to tile ${p.tile}.`;
+        celebrateSmall();
+      } else {
+        p.tile = pending.wrongTarget;
+        p.score = Math.max(0, p.score - 25);
+        resultPop.className = "card resultPop show";
+        resultPop.innerHTML = `
+          <h3 class="down">🐍 Risky move — slide!</h3>
+          <div style="font-weight:850;line-height:1.45;color:#475467">
+            ${p.name} slides from tile ${pending.landed} back to <strong>${pending.wrongTarget}</strong>. Try the safety rule next turn.
+          </div>
+        `;
+        messageEl.textContent = `${p.name} chose a risky answer and slid back to tile ${p.tile}.`;
+      }
+
+      renderAll();
+
+      setTimeout(()=>{
+        if(p.tile >= WIN_TILE){
+          winGame(p);
+        } else {
+          nextPlayer();
+        }
+      }, 1700);
+    }
+
+    function nextPlayer(){
+      awaitingAnswer = false;
+      pending = null;
+      challengeCard.classList.add("hidden");
+      resultPop.classList.remove("show");
+      current = (current + 1) % playerCount;
+      if(current === 0) turn++;
+      messageEl.textContent = `${players[current].name}'s turn. Roll the dice.`;
+      renderAll();
+    }
+
+    function winGame(p){
+      awaitingAnswer = false;
+      pending = null;
+      challengeCard.classList.add("hidden");
+      rollBtn.disabled = true;
+      messageEl.textContent = `${p.name} reached the Cyber Castle and wins!`;
+      resultPop.className = "card resultPop show";
+      resultPop.innerHTML = `
+        <div style="text-align:center;padding:10px">
+          <div style="font-size:3rem">🏆</div>
+          <h3 style="font-size:1.6rem;margin:.2rem 0">${p.name} wins!</h3>
+          <div style="font-weight:850;color:#475467;line-height:1.45">
+            Final score: <strong>${p.score}</strong><br>
+            Safety pledge: pause before clicking, protect private information, and tell a trusted adult.
+          </div>
+        </div>
+      `;
+      bigConfetti();
+      renderAll();
+    }
+
+    function celebrateSmall(){
+      for(let i=0;i<10;i++) addConfetti(["⭐","🪜","🛡️"][i%3]);
+    }
+
+    function bigConfetti(){
+      for(let i=0;i<50;i++) setTimeout(()=>addConfetti(["🎉","⭐","🛡️","🏆","🪜"][i%5]), i*25);
+    }
+
+    function addConfetti(symbol){
+      const s = document.createElement("span");
+      s.textContent = symbol;
+      s.style.left = Math.random()*100 + "vw";
+      s.style.animationDuration = (1.4 + Math.random()*1.2) + "s";
+      s.style.transform = `rotate(${Math.random()*180}deg)`;
+      confetti.appendChild(s);
+      setTimeout(()=>s.remove(), 3000);
+    }
+
+    function renderSetupButtons(){
+      setupBtns.innerHTML = [1,2,3,4].map(n=>`<button class="${n===playerCount?"selected":""}" data-n="${n}">${n} player${n>1?"s":""}</button>`).join("");
+      Array.from(setupBtns.querySelectorAll("button")).forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          playerCount = Number(btn.dataset.n);
+          renderSetupButtons();
+        });
+      });
+    }
+
+    startBtn.addEventListener("click",()=>{
+      modal.classList.remove("show");
+      initPlayers(playerCount);
+    });
+    rollBtn.addEventListener("click", roll);
+    restartBtn.addEventListener("click",()=>{
+      modal.classList.add("show");
+      renderSetupButtons();
+    });
+    howBtn.addEventListener("click",()=>{
+      modal.classList.add("show");
+      renderSetupButtons();
+    });
+
+    renderSetupButtons();
+    initPlayers(2);
+  </script>
+</body>
+</html>
